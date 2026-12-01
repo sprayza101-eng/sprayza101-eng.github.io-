@@ -29,11 +29,28 @@ input:focus{border-color:var(--accent)}
 .res{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .out{flex:1.6;min-width:0;text-align:right;font-size:24px;font-weight:700;color:var(--accent);background:var(--out-bg);border:1.5px solid var(--out-border);border-radius:14px;padding:12px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .res input{flex:.8;width:auto;min-width:0;text-align:center;font-weight:700;font-size:20px;background:var(--chip);color:var(--chip-text);border:none;border-radius:12px;padding:12px 4px}
-.res span{font-size:14px;color:var(--muted);width:44px}
+.res span{font-size:14px;color:var(--muted);width:36px;flex:none}
+.res input.dp{flex:none;width:100%;font-size:15px;font-weight:600;text-align:center;background:var(--card);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:10px 4px}
+.dpw{flex:1;min-width:0;position:relative;display:none}
+.item.dpopen .dpw,.item.hasx .dpw{display:block}
+.dpshow{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:var(--card);border:2px solid var(--accent);border-radius:12px;font-size:14px;font-weight:600;color:var(--text);pointer-events:none;overflow:hidden;white-space:nowrap}
+.item.hasx .dpw:not(:focus-within) .dpshow{display:flex}
+.res input.dp:focus{border-color:var(--accent)}
+.out{cursor:pointer}
+@media (max-width:400px){.out{font-size:19px;padding:12px 10px}.res{gap:8px}}
 .item{margin-bottom:14px}.item .res{margin-bottom:6px}
 .item.open .own{display:flex}.mo{cursor:pointer}.item.custom .mo{box-shadow:0 0 0 2px var(--accent)}
 .own{display:none;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;color:var(--muted)}
 .own input{width:96px;font-size:14px;padding:6px 10px;border-radius:10px;text-align:center}
+.add{margin-top:18px}
+.addhead{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px}
+#addbtn{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--border);border-radius:10px;padding:4px 12px;cursor:pointer}
+.addrow{display:flex;gap:8px;margin-bottom:8px}
+.addrow input{font-size:15px;padding:10px 12px;border-radius:12px}
+.addrow .an{flex:1.4;min-width:0}
+.addrow .aa{flex:1;min-width:0;text-align:right}
+.addrow .ax{flex:none;width:40px;font:inherit;font-size:18px;color:var(--muted);background:none;border:1px solid var(--border);border-radius:12px;cursor:pointer}
+.card.masked .add{display:none!important}
 .note{text-align:center;font-size:12px;color:var(--muted);margin:22px 0 0}
 </style>
 </head>
@@ -44,39 +61,64 @@ input:focus{border-color:var(--accent)}
     <div id="pbox"><label><span id="plabel">ราคา (บาท)</span> <button id="eye" type="button" title="ซ่อน/แสดงราคา">ซ่อน</button></label><input id="price" type="number" inputmode="decimal" placeholder="0" min="0"><input id="alias" type="text" placeholder="ใส่ชื่อแทนราคา"></div>
     <div id="rbox"><label for="rate">ดอกเบี้ย (% ต่อเดือน)</label><input id="rate" type="number" inputmode="decimal" placeholder="0.00" min="0" step="0.01"></div>
   </div>
+  <div class="add" id="addbox"><div class="addhead"><span>สินค้าเพิ่มเติม (รวมในเงินดาวน์)</span><button id="addbtn" type="button">+ เพิ่มสินค้า</button></div><div id="addlist"></div></div>
   <div class="divider">ค่างวดต่อเดือน</div>
   <div id="list"></div>
-  <p class="note">* สูตรคำนวณแบบดอกเบี้ยคงที่ (สร้างโดยนะ)</p>
+  <p class="note">* สูตรคำนวณแบบดอกเบี้ยคงที่ (Flat rate) คิดจากราคาหลังหักเงินดาวน์</p>
 </div>
 <script>
 const months=[12,18,24,36,48];
 const list=document.getElementById('list');
 months.forEach(m=>{
-  list.insertAdjacentHTML('beforeend',`<div class="item"><div class="res"><div class="out">0.00</div><input class="mo" type="text" readonly inputmode="none" value="${m}"><span>เดือน</span></div><div class="own"><label style="margin:0;font-weight:400">ดอกเบี้ยเดือนนี้ (%)</label><input class="ir" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ตามช่องบน"></div></div>`);
+  list.insertAdjacentHTML('beforeend',`<div class="item"><div class="res"><div class="dpw"><input class="dp" type="number" inputmode="decimal" min="0" placeholder="ดาวน์"><div class="dpshow"></div></div><div class="out">0.00</div><input class="mo" type="text" readonly inputmode="none" value="${m}"><span>เดือน</span></div><div class="own"><label style="margin:0;font-weight:400">ดอกเบี้ยเดือนนี้ (%)</label><input class="ir" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ตามช่องบน"></div></div>`);
 });
 const price=document.getElementById('price'),rate=document.getElementById('rate');
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function calc(){
   const p=parseFloat(price.value)||0,top=parseFloat(rate.value)||0;
+  let extra=0;document.querySelectorAll('#addlist .aa').forEach(i=>{extra+=parseFloat(i.value)||0});
   list.querySelectorAll('.item').forEach(row=>{
     const n=parseInt(row.querySelector('.mo').value)||0;
     const iv=row.querySelector('.ir').value.trim();
     const r=iv!==''?(parseFloat(iv)||0):top;
     row.classList.toggle('custom',iv!=='');
-    // ดอกเบี้ยคงที่: (ราคา + ราคา x ดอกเบี้ย% x จำนวนเดือน) / จำนวนเดือน
-    const pay=n>0?(p+p*(r/100)*n)/n:0;
+    // สินค้าเพิ่มเติมรวมในเงินดาวน์ที่แสดง แต่ไม่นำไปหักจากราคา
+    // ดอกเบี้ยคงที่: ยอดจัด = ราคา - เงินดาวน์; ค่างวด = (ยอดจัด + ยอดจัด x ดอกเบี้ย% x จำนวนเดือน) / จำนวนเดือน
+    const d=parseFloat(row.querySelector('.dp').value)||0;
+    const f=Math.max(p-d,0);
+    const pay=n>0?(f+f*(r/100)*n)/n:0;
     row.querySelector('.out').textContent=fmt(pay);
+    row.classList.toggle('hasx',extra>0);
+    row.querySelector('.dpshow').textContent=fmt(d+extra);
   });
 }
 document.addEventListener('input',calc);
+list.addEventListener('focusout',e=>{
+  if(e.target.classList.contains('dp')&&e.target.value.trim()==='')e.target.closest('.item').classList.remove('dpopen');
+});
 document.getElementById('eye').addEventListener('click',()=>{
   const b=document.getElementById('pbox'),m=b.classList.toggle('masked');
   document.getElementById('plabel').textContent=m?'ชื่อ':'ราคา (บาท)';
   document.getElementById('eye').textContent=m?'แสดงราคา':'ซ่อน';
   document.getElementById('rbox').style.display=m?'none':'';
+  document.querySelector('.card').classList.toggle('masked',m);
   (m?document.getElementById('alias'):price).focus();
 });
+const addlist=document.getElementById('addlist');
+document.getElementById('addbtn').addEventListener('click',()=>{
+  addlist.insertAdjacentHTML('beforeend','<div class="addrow"><input class="an" type="text" placeholder="เช่น ประกัน"><input class="aa" type="number" inputmode="decimal" min="0" placeholder="0"><button class="ax" type="button" title="ลบ">×</button></div>');
+  addlist.lastElementChild.querySelector('.an').focus();
+});
+addlist.addEventListener('click',e=>{
+  if(e.target.classList.contains('ax')){e.target.closest('.addrow').remove();calc();}
+});
 list.addEventListener('click',e=>{
+  if(e.target.classList.contains('out')){
+    const it=e.target.closest('.item'),dp=it.querySelector('.dp');
+    if(dp.value.trim()===''){it.classList.toggle('dpopen');}else{it.classList.add('dpopen');}
+    if(it.classList.contains('dpopen')||it.classList.contains('hasx'))dp.focus();
+    return;
+  }
   if(!e.target.classList.contains('mo'))return;
   const item=e.target.closest('.item');
   item.classList.toggle('open');

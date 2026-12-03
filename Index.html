@@ -30,7 +30,12 @@ input:focus{border-color:var(--accent)}
 .out{flex:1.6;min-width:0;text-align:right;font-size:24px;font-weight:700;color:var(--accent);background:var(--out-bg);border:1.5px solid var(--out-border);border-radius:14px;padding:12px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .res input{flex:.8;width:auto;min-width:0;text-align:center;font-weight:700;font-size:20px;background:var(--chip);color:var(--chip-text);border:none;border-radius:12px;padding:12px 4px}
 .res span{font-size:14px;color:var(--muted);width:36px;flex:none}
-.res input.dp{flex:none;width:100%;font-size:15px;font-weight:600;text-align:center;background:var(--card);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:10px 4px}
+.res input.dp{flex:none;width:100%;font-size:15px;font-weight:600;text-align:center;background:var(--card);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:10px 18px 10px 4px}
+.mow{flex:.8;min-width:0;position:relative}
+.mow input.mo{width:100%;flex:none}
+.dpw .lb,.mow .lb{position:absolute;left:0;right:0;top:-16px;text-align:center;font-size:11px;line-height:14px;color:var(--muted);white-space:nowrap;pointer-events:none}
+.item .res{margin-top:18px}
+.dpw .pc{width:auto;position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none}
 .dpw{flex:1;min-width:0;position:relative;display:none}
 .item.dpopen .dpw,.item.hasx .dpw{display:block}
 .dpshow{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:var(--card);border:2px solid var(--accent);border-radius:12px;font-size:14px;font-weight:600;color:var(--text);pointer-events:none;overflow:hidden;white-space:nowrap}
@@ -70,7 +75,7 @@ input:focus{border-color:var(--accent)}
 const months=[12,18,24,36,48];
 const list=document.getElementById('list');
 months.forEach(m=>{
-  list.insertAdjacentHTML('beforeend',`<div class="item"><div class="res"><div class="dpw"><input class="dp" type="number" inputmode="decimal" min="0" placeholder="ดาวน์"><div class="dpshow"></div></div><div class="out">0.00</div><input class="mo" type="text" readonly inputmode="none" value="${m}"><span>เดือน</span></div><div class="own"><label style="margin:0;font-weight:400">ดอกเบี้ยเดือนนี้ (%)</label><input class="ir" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ตามช่องบน"></div></div>`);
+  list.insertAdjacentHTML('beforeend',`<div class="item"><div class="res"><div class="dpw"><input class="dp" type="number" inputmode="decimal" min="0" placeholder="ดาวน์" max="100" step="any"><span class="pc">%</span><div class="lb">เงินดาวน์</div><div class="dpshow"></div></div><div class="out">0.00</div><div class="mow"><input class="mo" type="text" readonly inputmode="none" value="${m}"><div class="lb">เดือน</div></div></div><div class="own"><label style="margin:0;font-weight:400">ดอกเบี้ยเดือนนี้ (%)</label><input class="ir" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ตามช่องบน"></div></div>`);
 });
 const price=document.getElementById('price'),rate=document.getElementById('rate');
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -84,11 +89,12 @@ function calc(){
     row.classList.toggle('custom',iv!=='');
     // สินค้าเพิ่มเติมรวมในเงินดาวน์ที่แสดง แต่ไม่นำไปหักจากราคา
     // ดอกเบี้ยคงที่: ยอดจัด = ราคา - เงินดาวน์; ค่างวด = (ยอดจัด + ยอดจัด x ดอกเบี้ย% x จำนวนเดือน) / จำนวนเดือน
-    const d=parseFloat(row.querySelector('.dp').value)||0;
+    const pct=Math.min(Math.max(parseFloat(row.querySelector('.dp').value)||0,0),100);
+    const d=p*pct/100;
     const f=Math.max(p-d,0);
     const pay=n>0?(f+f*(r/100)*n)/n:0;
     row.querySelector('.out').textContent=fmt(pay);
-    row.classList.toggle('hasx',extra>0);
+    row.classList.toggle('hasx',extra>0||d>0);
     row.querySelector('.dpshow').textContent=fmt(d+extra);
   });
 }

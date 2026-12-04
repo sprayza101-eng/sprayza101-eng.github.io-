@@ -99,6 +99,12 @@ function calc(){
   });
 }
 document.addEventListener('input',calc);
+list.addEventListener('input',e=>{
+  if(!e.target.classList.contains('dp'))return;
+  const items=list.querySelectorAll('.item');
+  if(e.target.closest('.item')!==items[0])return;
+  items.forEach((it,i)=>{if(i>0)it.querySelector('.dp').value=e.target.value;});
+});
 list.addEventListener('focusout',e=>{
   if(e.target.classList.contains('dp')&&e.target.value.trim()==='')e.target.closest('.item').classList.remove('dpopen');
 });
